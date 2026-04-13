@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Noir Brew — Artisan Coffee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cormorant+Garamond:wght@300;400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --brown-dark:#1a0a00;
+  --brown-mid:#3d1f00;
+  --brown-rich:#6b3a1f;
+  --caramel:#c8773a;
+  --cream:#f5e6cc;
+  --gold:#d4a843;
+  --gold-light:#f0c96e;
+  --steam:#e8d5b0;
+  --glass:rgba(255,255,255,0.06);
+  --glass-border:rgba(212,168,67,0.25);
+  --neon-glow:#ff9d4d;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:#0d0500;
+  color:var(--cream);
+  font-family:'Cormorant Garamond',serif;
+  overflow-x:hidden;
+  cursor:default;
+}
+/* LOADING SCREEN */
+#loader{
+  position:fixed;inset:0;
+  background:var(--brown-dark);
+  z-index:9999;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  transition:opacity 0.8s ease;
+}
+#loader.hidden{opacity:0;pointer-events:none;}
+.loader-cup{
+  width:70px;height:70px;
+  position:relative;margin-bottom:24px;
+}
+.loader-cup svg{width:100%;height:100%;}
+.cup-fill{
+  transform-origin:bottom;
+  animation:fillUp 2s ease-in-out infinite;
+}
+@keyframes fillUp{
+  0%{transform:scaleY(0);}
+  60%{transform:scaleY(1);}
+  100%{transform:scaleY(1);opacity:0;}
+}
+.loader-text{
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem;letter-spacing:0.3em;
+  color:var(--gold);text-transform:uppercase;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:0.4;}50%{opacity:1;}}
+.loader-bar{
+  width:180px;height:2px;
+  background:rgba(212,168,67,0.2);
+  border-radius:2px;margin-top:16px;
+  overflow:hidden;
+}
+.loader-bar-fill{
+  height:100%;background:linear-gradient(90deg,var(--caramel),var(--gold));
+  animation:loadBar 2s ease-in-out infinite;
+}
+@keyframes loadBar{0%{width:0%;}100%{width:100%;}}
+
+/* CANVAS */
+#hero-canvas{
+  position:fixed;top:0;left:0;
+  width:100%;height:100%;
+  z-index:0;pointer-events:none;
+}
+#canvas-overlay{
+  position:fixed;inset:0;z-index:1;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(13,5,0,0.7) 100%);
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 40px;
+  background:linear-gradient(180deg,rgba(13,5,0,0.9) 0%,transparent 100%);
+  backdrop-filter:blur(0px);
+  transition:all 0.4s;
+}
+nav.scrolled{
+  background:rgba(13,5,0,0.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--glass-border);
+  padding:14px 40px;
+}
+.nav-logo{
+  font-family:'Playfair Display',serif;
+  font-size:1.5rem;font-weight:900;
+  color:var(--gold);letter-spacing:0.05em;
+  text-decoration:none;
+}
+.nav-logo span{font-style:italic;color:var(--cream);}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{
+  color:rgba(245,230,204,0.7);
+  text-decoration:none;font-size:0.85rem;
+  letter-spacing:0.15em;text-transform:uppercase;
+  font-family:'Space Mono',monospace;
+  transition:color 0.3s;
+}
+.nav-links a:hover{color:var(--gold);}
+.nav-controls{display:flex;gap:12px;align-items:center;}
+.icon-btn{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:50%;width:38px;height:38px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--cream);
+  transition:all 0.3s;font-size:16px;
+  backdrop-filter:blur(8px);
+}
+.icon-btn:hover{background:rgba(212,168,67,0.2);border-color:var(--gold);}
+.hamburger{
+  display:none;flex-direction:column;gap:5px;
+  cursor:pointer;padding:4px;
+}
+.hamburger span{
+  display:block;width:24px;height:2px;
+  background:var(--cream);border-radius:2px;
+  transition:all 0.3s;
+}
+
+/* MOBILE NAV */
+.mobile-menu{
+  display:none;position:fixed;inset:0;
+  background:rgba(13,5,0,0.97);
+  z-index:99;
+  flex-direction:column;align-items:center;justify-content:center;
+  gap:32px;
+}
+.mobile-menu.open{display:flex;}
+.mobile-menu a{
+  font-family:'Playfair Display',serif;
+  font-size:2rem;color:var(--cream);
+  text-decoration:none;letter-spacing:0.05em;
+  transition:color 0.3s;
+}
+.mobile-menu a:hover{color:var(--gold);}
+.mobile-close{
+  position:absolute;top:24px;right:24px;
+  font-size:2rem;color:var(--cream);
+  cursor:pointer;
+}
+
+/* SECTIONS */
+section{position:relative;z-index:2;}
+
+/* HERO */
+#hero{
+  height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;padding:0 24px;
+  pointer-events:none;
+}
+.hero-eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:0.7rem;letter-spacing:0.4em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:20px;
+  animation:fadeUp 1s ease 0.3s both;
+}
+.hero-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(3rem,10vw,8rem);
+  line-height:0.95;font-weight:900;
+  margin-bottom:24px;
+  animation:fadeUp 1s ease 0.5s both;
+}
+.hero-title em{
+  font-style:italic;color:var(--gold);
+  display:block;
+}
+.hero-sub{
+  font-size:1.1rem;line-height:1.7;
+  color:rgba(245,230,204,0.65);
+  max-width:480px;margin:0 auto 40px;
+  animation:fadeUp 1s ease 0.7s both;
+}
+.hero-cta{
+  display:flex;gap:16px;flex-wrap:wrap;
+  justify-content:center;
+  animation:fadeUp 1s ease 0.9s both;
+  pointer-events:all;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--caramel),var(--gold));
+  color:var(--brown-dark);
+  border:none;padding:14px 36px;
+  border-radius:40px;font-family:'Space Mono',monospace;
+  font-size:0.75rem;letter-spacing:0.15em;
+  text-transform:uppercase;cursor:pointer;
+  font-weight:700;transition:all 0.3s;
+  text-decoration:none;display:inline-block;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(212,168,67,0.4);}
+.btn-ghost{
+  background:transparent;
+  color:var(--cream);
+  border:1px solid rgba(245,230,204,0.3);
+  padding:14px 36px;border-radius:40px;
+  font-family:'Space Mono',monospace;
+  font-size:0.75rem;letter-spacing:0.15em;
+  text-transform:uppercase;cursor:pointer;
+  transition:all 0.3s;text-decoration:none;display:inline-block;
+}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+.scroll-hint{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  animation:fadeUp 1s ease 1.2s both,bounce 2s ease 2s infinite;
+  pointer-events:none;
+}
+.scroll-hint span{
+  font-family:'Space Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.3em;
+  color:rgba(245,230,204,0.4);
+}
+.scroll-line{
+  width:1px;height:40px;
+  background:linear-gradient(180deg,var(--gold),transparent);
+}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(8px);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+
+/* CANVAS INTERACTION HINT */
+.drag-hint{
+  position:absolute;bottom:90px;left:50%;transform:translateX(-50%);
+  font-family:'Space Mono',monospace;font-size:0.6rem;
+  letter-spacing:0.2em;color:rgba(212,168,67,0.5);
+  pointer-events:none;
+  animation:fadeUp 1s ease 1.5s both;
+}
+
+/* ABOUT */
+#about{
+  padding:120px 40px;
+  max-width:1100px;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:80px;align-items:center;
+}
+.about-label{
+  font-family:'Space Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.4em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:16px;
+}
+.about-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2rem,4vw,3.5rem);
+  line-height:1.1;margin-bottom:24px;
+}
+.about-title em{font-style:italic;color:var(--caramel);}
+.about-text{
+  color:rgba(245,230,204,0.65);
+  line-height:1.8;font-size:1.05rem;
+  margin-bottom:20px;
+}
+.about-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:24px;margin-top:40px;
+}
+.stat{text-align:center;padding:20px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:12px;backdrop-filter:blur(8px);
+}
+.stat-num{
+  font-family:'Playfair Display',serif;
+  font-size:2.5rem;font-weight:900;
+  color:var(--gold);display:block;
+}
+.stat-label{
+  font-size:0.75rem;letter-spacing:0.1em;
+  color:rgba(245,230,204,0.5);
+  font-family:'Space Mono',monospace;
+}
+.about-image-wrap{
+  position:relative;
+}
+.about-img-card{
+  background:linear-gradient(135deg,var(--brown-mid),var(--brown-rich));
+  border-radius:24px;
+  border:1px solid var(--glass-border);
+  height:450px;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;
+}
+.about-img-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 30%,rgba(212,168,67,0.15),transparent 60%);
+}
+.about-3d-mini{
+  width:200px;height:200px;
+  position:relative;
+}
+.coffee-icon-svg{width:100%;height:100%;}
+
+/* MENU */
+#menu{
+  padding:100px 40px;
+  max-width:1200px;margin:0 auto;
+}
+.section-header{text-align:center;margin-bottom:64px;}
+.section-eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.4em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:12px;
+}
+.section-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2rem,5vw,3.5rem);
+}
+.section-title em{font-style:italic;color:var(--caramel);}
+.menu-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:24px;
+}
+.menu-card{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  padding:32px 28px;
+  backdrop-filter:blur(12px);
+  transition:all 0.4s cubic-bezier(0.23,1,0.32,1);
+  cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.menu-card::before{
+  content:'';position:absolute;
+  top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:radial-gradient(circle,rgba(212,168,67,0.08) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.4s;
+}
+.menu-card:hover::before,.menu-card:focus::before{opacity:1;}
+.menu-card:hover{
+  transform:translateY(-8px);
+  border-color:rgba(212,168,67,0.5);
+  box-shadow:0 24px 60px rgba(0,0,0,0.5);
+}
+.menu-card-icon{
+  font-size:3rem;margin-bottom:20px;display:block;
+  animation:float 3s ease-in-out infinite;
+}
+.menu-card:nth-child(2) .menu-card-icon{animation-delay:0.3s;}
+.menu-card:nth-child(3) .menu-card-icon{animation-delay:0.6s;}
+.menu-card:nth-child(4) .menu-card-icon{animation-delay:0.9s;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.menu-card-tag{
+  font-family:'Space Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.3em;
+  color:var(--gold);text-transform:uppercase;
+  margin-bottom:8px;
+}
+.menu-card-name{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;margin-bottom:10px;
+}
+.menu-card-desc{
+  color:rgba(245,230,204,0.55);
+  font-size:0.9rem;line-height:1.7;
+  margin-bottom:20px;
+}
+.menu-card-footer{
+  display:flex;align-items:center;justify-content:space-between;
+}
+.menu-card-price{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;font-weight:900;color:var(--gold);
+}
+.menu-order-btn{
+  background:linear-gradient(135deg,var(--caramel),var(--gold));
+  color:var(--brown-dark);border:none;
+  padding:8px 20px;border-radius:20px;
+  font-family:'Space Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.1em;
+  cursor:pointer;font-weight:700;
+  transition:all 0.3s;
+}
+.menu-order-btn:hover{transform:scale(1.05);}
+.menu-extras{
+  margin-top:48px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:16px;
+}
+.extra-item{
+  background:rgba(212,168,67,0.06);
+  border:1px solid rgba(212,168,67,0.15);
+  border-radius:12px;padding:16px 20px;
+  display:flex;justify-content:space-between;align-items:center;
+  transition:all 0.3s;
+}
+.extra-item:hover{border-color:var(--gold);background:rgba(212,168,67,0.1);}
+.extra-name{font-size:0.9rem;color:var(--cream);}
+.extra-price{
+  font-family:'Space Mono',monospace;
+  font-size:0.75rem;color:var(--gold);
+}
+
+/* GALLERY */
+#gallery{
+  padding:100px 40px;
+  max-width:1200px;margin:0 auto;
+}
+.gallery-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  grid-template-rows:auto;
+  gap:12px;margin-top:48px;
+}
+.gallery-item{
+  border-radius:16px;overflow:hidden;
+  background:var(--brown-mid);
+  cursor:pointer;transition:all 0.4s;
+  position:relative;
+  border:1px solid rgba(212,168,67,0.1);
+}
+.gallery-item:hover{transform:scale(1.02);border-color:var(--gold);z-index:2;}
+.gallery-item:nth-child(1){grid-column:span 3;grid-row:span 2;min-height:320px;}
+.gallery-item:nth-child(2){grid-column:span 2;min-height:155px;}
+.gallery-item:nth-child(3){grid-column:span 1;min-height:155px;}
+.gallery-item:nth-child(4){grid-column:span 1;min-height:155px;}
+.gallery-item:nth-child(5){grid-column:span 2;min-height:155px;}
+.gallery-item:nth-child(6){grid-column:span 3;min-height:180px;}
+.gallery-item-inner{
+  width:100%;height:100%;min-height:inherit;
+  display:flex;align-items:center;justify-content:center;
+  font-size:3rem;position:relative;
+  background:linear-gradient(135deg,var(--brown-mid),var(--brown-rich));
+}
+.gallery-item-inner::after{
+  content:attr(data-label);
+  position:absolute;bottom:0;left:0;right:0;
+  padding:12px 16px;
+  background:linear-gradient(0deg,rgba(13,5,0,0.8),transparent);
+  font-family:'Playfair Display',serif;
+  font-size:0.85rem;color:var(--cream);
+  font-style:italic;
+}
+.gallery-item-inner::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(212,168,67,0.15),transparent 60%);
+  opacity:0;transition:opacity 0.3s;
+}
+.gallery-item:hover .gallery-item-inner::before{opacity:1;}
+
+/* CONTACT */
+#contact{
+  padding:100px 40px;
+  max-width:900px;margin:0 auto;
+}
+.contact-wrap{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:60px;align-items:start;
+}
+.contact-info{;}
+.contact-info h3{
+  font-family:'Playfair Display',serif;
+  font-size:2rem;margin-bottom:12px;
+}
+.contact-info p{
+  color:rgba(245,230,204,0.55);
+  line-height:1.7;margin-bottom:32px;
+}
+.contact-detail{
+  display:flex;gap:12px;align-items:flex-start;
+  margin-bottom:20px;
+}
+.contact-detail-icon{
+  width:40px;height:40px;
+  background:rgba(212,168,67,0.1);
+  border:1px solid rgba(212,168,67,0.2);
+  border-radius:10px;display:flex;
+  align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+}
+.contact-detail-text strong{display:block;font-size:0.85rem;color:var(--gold);margin-bottom:2px;}
+.contact-detail-text span{font-size:0.9rem;color:rgba(245,230,204,0.6);}
+.contact-form{display:flex;flex-direction:column;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group label{
+  font-family:'Space Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.2em;
+  color:var(--gold);text-transform:uppercase;
+}
+.form-group input,.form-group textarea{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:10px;
+  padding:12px 16px;
+  color:var(--cream);
+  font-family:'Cormorant Garamond',serif;
+  font-size:1rem;
+  outline:none;
+  transition:border-color 0.3s;
+  resize:none;
+}
+.form-group input:focus,.form-group textarea:focus{border-color:var(--gold);}
+.form-group textarea{height:100px;}
+.form-submit{
+  background:linear-gradient(135deg,var(--caramel),var(--gold));
+  color:var(--brown-dark);border:none;
+  padding:14px;border-radius:10px;
+  font-family:'Space Mono',monospace;
+  font-size:0.75rem;letter-spacing:0.15em;
+  font-weight:700;cursor:pointer;
+  transition:all 0.3s;
+}
+.form-submit:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(212,168,67,0.3);}
+
+/* FOOTER */
+footer{
+  background:var(--brown-dark);
+  border-top:1px solid rgba(212,168,67,0.15);
+  padding:40px;
+  display:flex;flex-wrap:wrap;
+  align-items:center;justify-content:space-between;
+  gap:20px;
+}
+.footer-logo{
+  font-family:'Playfair Display',serif;
+  font-size:1.3rem;font-weight:900;color:var(--gold);
+}
+.footer-logo span{font-style:italic;color:var(--cream);}
+.footer-copy{
+  font-family:'Space Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.1em;
+  color:rgba(245,230,204,0.3);
+}
+.footer-socials{display:flex;gap:12px;}
+.social-btn{
+  width:36px;height:36px;
+  background:rgba(212,168,67,0.08);
+  border:1px solid rgba(212,168,67,0.2);
+  border-radius:50%;display:flex;
+  align-items:center;justify-content:center;
+  font-size:0.85rem;cursor:pointer;
+  transition:all 0.3s;
+}
+.social-btn:hover{background:rgba(212,168,67,0.2);border-color:var(--gold);}
+
+/* POPUP */
+#order-popup{
+  position:fixed;inset:0;z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:all 0.4s;
+}
+#order-popup.show{opacity:1;pointer-events:all;}
+.popup-backdrop{
+  position:absolute;inset:0;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
+}
+.popup-card{
+  position:relative;z-index:1;
+  background:linear-gradient(135deg,rgba(42,18,6,0.97),rgba(61,31,0,0.97));
+  border:1px solid rgba(212,168,67,0.4);
+  border-radius:28px;padding:48px 40px;
+  text-align:center;max-width:380px;width:90%;
+  transform:scale(0.8) translateY(20px);
+  transition:all 0.4s cubic-bezier(0.23,1,0.32,1);
+  backdrop-filter:blur(20px);
+}
+#order-popup.show .popup-card{transform:scale(1) translateY(0);}
+.popup-icon{font-size:4rem;display:block;margin-bottom:20px;animation:steam 2s ease-in-out infinite;}
+@keyframes steam{0%,100%{transform:translateY(0)rotate(0deg);}50%{transform:translateY(-8px)rotate(3deg);}}
+.popup-title{
+  font-family:'Playfair Display',serif;
+  font-size:2rem;margin-bottom:8px;
+}
+.popup-sub{
+  color:rgba(245,230,204,0.6);
+  margin-bottom:32px;line-height:1.6;
+}
+.popup-options{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.popup-option{
+  background:rgba(212,168,67,0.08);
+  border:1px solid rgba(212,168,67,0.2);
+  border-radius:10px;padding:12px 20px;
+  display:flex;justify-content:space-between;
+  align-items:center;cursor:pointer;transition:all 0.2s;
+}
+.popup-option:hover{background:rgba(212,168,67,0.15);border-color:var(--gold);}
+.popup-option.selected{background:rgba(212,168,67,0.2);border-color:var(--gold);}
+.popup-option-name{font-size:0.95rem;}
+.popup-option-price{
+  font-family:'Space Mono',monospace;
+  font-size:0.8rem;color:var(--gold);
+}
+.popup-add{
+  width:100%;background:linear-gradient(135deg,var(--caramel),var(--gold));
+  color:var(--brown-dark);border:none;
+  padding:15px;border-radius:12px;
+  font-family:'Space Mono',monospace;
+  font-size:0.8rem;letter-spacing:0.1em;
+  font-weight:700;cursor:pointer;
+  transition:all 0.3s;margin-bottom:12px;
+}
+.popup-add:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(212,168,67,0.3);}
+.popup-close{
+  background:none;border:none;
+  color:rgba(245,230,204,0.4);
+  font-size:0.8rem;cursor:pointer;
+  font-family:'Space Mono',monospace;
+  transition:color 0.2s;
+}
+.popup-close:hover{color:var(--cream);}
+
+/* NEON SIGN */
+.neon-sign{
+  font-family:'Playfair Display',serif;
+  font-style:italic;
+  font-size:clamp(1.2rem,3vw,2rem);
+  color:var(--neon-glow);
+  text-shadow:
+    0 0 7px var(--neon-glow),
+    0 0 10px var(--neon-glow),
+    0 0 21px var(--neon-glow),
+    0 0 42px #ff6a00,
+    0 0 82px #ff6a00;
+  animation:neonFlicker 3s ease-in-out infinite;
+  display:inline-block;
+}
+@keyframes neonFlicker{
+  0%,18%,22%,25%,53%,57%,100%{
+    text-shadow:0 0 7px var(--neon-glow),0 0 10px var(--neon-glow),0 0 21px var(--neon-glow),0 0 42px #ff6a00,0 0 82px #ff6a00;
+  }
+  20%,24%,55%{
+    text-shadow:none;
+  }
+}
+
+/* SCROLL REVEAL */
+.reveal{
+  opacity:0;transform:translateY(40px);
+  transition:all 0.8s cubic-bezier(0.23,1,0.32,1);
+}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* THEME TOGGLE */
+body.day-mode{
+  --brown-dark:#f9f0e3;
+  --brown-mid:#efe0c7;
+  --brown-rich:#c8a97a;
+  background:#f9f0e3;
+  color:#2a1200;
+}
+body.day-mode .hero-title,
+body.day-mode .about-title,
+body.day-mode .section-title,
+body.day-mode .menu-card-name{color:#2a1200;}
+body.day-mode .about-text,
+body.day-mode .menu-card-desc{color:rgba(42,18,0,0.6);}
+body.day-mode nav{background:rgba(249,240,227,0.95);}
+body.day-mode .nav-links a{color:rgba(42,18,0,0.6);}
+body.day-mode .form-group input,
+body.day-mode .form-group textarea{background:rgba(255,255,255,0.6);color:#2a1200;}
+body.day-mode #hero-canvas{filter:invert(0);}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  #about{grid-template-columns:1fr;gap:40px;}
+  .about-image-wrap{display:none;}
+  .contact-wrap{grid-template-columns:1fr;}
+  .gallery-grid{grid-template-columns:repeat(3,1fr);}
+  .gallery-item:nth-child(1){grid-column:span 3;grid-row:span 1;min-height:200px;}
+  .gallery-item:nth-child(2){grid-column:span 2;}
+  .gallery-item:nth-child(3){grid-column:span 1;}
+  .gallery-item:nth-child(4){grid-column:span 1;}
+  .gallery-item:nth-child(5){grid-column:span 2;}
+  .gallery-item:nth-child(6){grid-column:span 3;}
+}
+@media(max-width:640px){
+  nav{padding:16px 20px;}
+  .nav-links{display:none;}
+  .hamburger{display:flex;}
+  #about{padding:80px 20px;}
+  #menu,#gallery,#contact{padding:80px 20px;}
+  .gallery-grid{grid-template-columns:1fr 1fr;gap:8px;}
+  .gallery-item:nth-child(1){grid-column:span 2;min-height:180px;}
+  .gallery-item:nth-child(n){grid-column:span 1;min-height:130px;}
+  .about-stats{grid-template-columns:1fr 1fr 1fr;}
+  footer{flex-direction:column;text-align:center;padding:30px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-cup">
+    <svg viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M15 25 L55 25 L48 60 H22 Z" stroke="#d4a843" stroke-width="2" fill="none"/>
+      <path d="M22 60 H48" stroke="#d4a843" stroke-width="2"/>
+      <path d="M10 25 H60" stroke="#d4a843" stroke-width="2"/>
+      <clipPath id="cup-clip"><path d="M16 26 L54 26 L47 59 H23 Z"/></clipPath>
+      <rect x="15" y="26" width="40" height="34" fill="#c8773a" class="cup-fill" style="clip-path:url(#cup-clip)"/>
+      <path d="M55 30 Q68 30 68 40 Q68 50 55 50" stroke="#d4a843" stroke-width="2" fill="none"/>
+      <path d="M30 15 Q33 8 30 2" stroke="#d4a843" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M37 12 Q40 5 37 0" stroke="#d4a843" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="loader-text">Brewing your experience</div>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- 3D CANVAS -->
+<canvas id="hero-canvas"></canvas>
+<div id="canvas-overlay"></div>
+
+<!-- NAVIGATION -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">Noir<span>Brew</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">Story</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#contact">Visit</a></li>
+  </ul>
+  <div class="nav-controls">
+    <button class="icon-btn" id="music-btn" title="Toggle Music" aria-label="Toggle music">♪</button>
+    <button class="icon-btn" id="theme-btn" title="Toggle Theme" aria-label="Toggle theme">☀</button>
+    <div class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobile-menu">
+  <span class="mobile-close" id="mobile-close">✕</span>
+  <a href="#about" onclick="closeMobile()">Story</a>
+  <a href="#menu" onclick="closeMobile()">Menu</a>
+  <a href="#gallery" onclick="closeMobile()">Gallery</a>
+  <a href="#contact" onclick="closeMobile()">Visit Us</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow">Est. 2018 · Artisan Coffee Roasters</div>
+  <h1 class="hero-title">
+    The Art of<br/>
+    <em>Perfect Brew</em>
+  </h1>
+  <p class="hero-sub">Where every cup tells a story. Crafted with passion, roasted to perfection, served with soul.</p>
+  <div class="hero-cta">
+    <a href="#menu" class="btn-primary">Explore Menu</a>
+    <a href="#about" class="btn-ghost">Our Story</a>
+  </div>
+  <div class="drag-hint">drag to rotate · tap cup to order</div>
+  <div class="scroll-hint">
+    <span>scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <div class="about-label">Our Story</div>
+    <h2 class="about-title">More Than Just<br/><em>Coffee</em></h2>
+    <p class="about-text">Nestled in the heart of the city, Noir Brew was born from a simple obsession — the pursuit of the perfect cup. We source our beans from single-origin farms across Ethiopia, Colombia, and Indonesia.</p>
+    <p class="about-text">Each roast is a meditation. Each pour, a ritual. We believe coffee is the world's most intimate conversation.</p>
+    <div class="about-stats">
+      <div class="stat">
+        <span class="stat-num">12+</span>
+        <span class="stat-label">Origins</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">48K</span>
+        <span class="stat-label">Happy Guests</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">6yr</span>
+        <span class="stat-label">Roasting</span>
+      </div>
+    </div>
+  </div>
+  <div class="about-image-wrap reveal">
+    <div class="about-img-card">
+      <div style="text-align:center;position:relative;z-index:1;">
+        <span class="neon-sign" style="font-size:2rem;">Noir Brew</span>
+        <div style="margin-top:20px;font-size:5rem;">☕</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:rgba(212,168,67,0.6);margin-top:12px;text-transform:uppercase;">Open Daily · 7am – 10pm</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section id="menu">
+  <div class="section-header reveal">
+    <div class="section-eyebrow">Crafted With Care</div>
+    <h2 class="section-title">Our <em>Signature</em> Menu</h2>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-card reveal" onclick="showOrderPopup('Espresso','$3.50')">
+      <span class="menu-card-icon">☕</span>
+      <div class="menu-card-tag">Classic</div>
+      <div class="menu-card-name">Espresso</div>
+      <p class="menu-card-desc">Pure intensity in a single shot. Our Ethiopian Yirgacheffe blend with notes of dark chocolate and citrus peel.</p>
+      <div class="menu-card-footer">
+        <span class="menu-card-price">$3.50</span>
+        <button class="menu-order-btn">Order →</button>
+      </div>
+    </div>
+    <div class="menu-card reveal" onclick="showOrderPopup('Latte','$5.50')">
+      <span class="menu-card-icon">🥛</span>
+      <div class="menu-card-tag">Signature</div>
+      <div class="menu-card-name">Velvet Latte</div>
+      <p class="menu-card-desc">Double ristretto kissed by microfoam silk. Our baristas craft each cup with a rosetta that rivals the Louvre.</p>
+      <div class="menu-card-footer">
+        <span class="menu-card-price">$5.50</span>
+        <button class="menu-order-btn">Order →</button>
+      </div>
+    </div>
+    <div class="menu-card reveal" onclick="showOrderPopup('Cappuccino','$5.00')">
+      <span class="menu-card-icon">☕</span>
+      <div class="menu-card-tag">Beloved</div>
+      <div class="menu-card-name">Cappuccino</div>
+      <p class="menu-card-desc">Equal parts espresso, steamed milk, and velvety foam. A timeless trinity that never disappoints.</p>
+      <div class="menu-card-footer">
+        <span class="menu-card-price">$5.00</span>
+        <button class="menu-order-btn">Order →</button>
+      </div>
+    </div>
+    <div class="menu-card reveal" onclick="showOrderPopup('Cold Brew','$6.00')">
+      <span class="menu-card-icon">🧊</span>
+      <div class="menu-card-tag">Cold</div>
+      <div class="menu-card-name">Noir Cold Brew</div>
+      <p class="menu-card-desc">24-hour steep in cold filtered water. Impossibly smooth. Dangerously drinkable. Notes of dark cherry and cedar.</p>
+      <div class="menu-card-footer">
+        <span class="menu-card-price">$6.00</span>
+        <button class="menu-order-btn">Order →</button>
+      </div>
+    </div>
+  </div>
+  <div class="menu-extras reveal">
+    <div class="extra-item"><span class="extra-name">Flat White</span><span class="extra-price">$4.50</span></div>
+    <div class="extra-item"><span class="extra-name">Macchiato</span><span class="extra-price">$4.00</span></div>
+    <div class="extra-item"><span class="extra-name">Pour Over</span><span class="extra-price">$6.50</span></div>
+    <div class="extra-item"><span class="extra-name">Matcha Latte</span><span class="extra-price">$5.50</span></div>
+    <div class="extra-item"><span class="extra-name">Affogato</span><span class="extra-price">$7.00</span></div>
+    <div class="extra-item"><span class="extra-name">Iced Mocha</span><span class="extra-price">$6.00</span></div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="section-header reveal">
+    <div class="section-eyebrow">Life at Noir Brew</div>
+    <h2 class="section-title">The <em>Ambiance</em></h2>
+  </div>
+  <div class="gallery-grid reveal">
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="The Main Bar" style="background:linear-gradient(135deg,#2a0f00,#5c2a0e);font-size:5rem;">☕</div></div>
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="Single Origin" style="background:linear-gradient(135deg,#1a0800,#3d1a00);font-size:3rem;">🫘</div></div>
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="Pour Over" style="background:linear-gradient(135deg,#150600,#4a2200);font-size:2.5rem;">⚗️</div></div>
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="Latte Art" style="background:linear-gradient(135deg,#200c00,#6b3a1f);font-size:2.5rem;">🌿</div></div>
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="The Lounge" style="background:linear-gradient(135deg,#0d0300,#3a1200);font-size:3rem;">🕯️</div></div>
+    <div class="gallery-item"><div class="gallery-item-inner" data-label="Morning Ritual" style="background:linear-gradient(135deg,#1e0900,#542300);font-size:3.5rem;">🌅</div></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-header reveal">
+    <div class="section-eyebrow">Find Us</div>
+    <h2 class="section-title">Come <em>Visit</em></h2>
+  </div>
+  <div class="contact-wrap reveal">
+    <div class="contact-info">
+      <h3>We'd Love to<br/>Meet You</h3>
+      <p>Pull up a chair. The coffee is hot, the Wi-Fi is free, and the atmosphere is just right.</p>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">📍</div>
+        <div class="contact-detail-text">
+          <strong>Location</strong>
+          <span>42 Brewster Lane, Coffee District</span>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">🕐</div>
+        <div class="contact-detail-text">
+          <strong>Hours</strong>
+          <span>Mon–Sun · 7:00 AM – 10:00 PM</span>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">📞</div>
+        <div class="contact-detail-text">
+          <strong>Reservations</strong>
+          <span>+1 (555) 273-9284</span>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">✉️</div>
+        <div class="contact-detail-text">
+          <strong>Email</strong>
+          <span>hello@noirbrew.coffee</span>
+        </div>
+      </div>
+    </div>
+    <div class="contact-form">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" placeholder="e.g. Jane Smith"/>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" placeholder="jane@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Message</label>
+        <textarea placeholder="Book a table, ask about our beans, or just say hello..."></textarea>
+      </div>
+      <button class="form-submit" onclick="handleFormSubmit(this)">Send Message →</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Noir<span>Brew</span></div>
+  <div class="footer-copy">© 2025 Noir Brew · All rights reserved · Crafted with ☕</div>
+  <div class="footer-socials">
+    <div class="social-btn" title="Instagram">📷</div>
+    <div class="social-btn" title="Twitter">🐦</div>
+    <div class="social-btn" title="TikTok">🎵</div>
+  </div>
+</footer>
+
+<!-- ORDER POPUP -->
+<div id="order-popup">
+  <div class="popup-backdrop" onclick="hideOrderPopup()"></div>
+  <div class="popup-card">
+    <span class="popup-icon">☕</span>
+    <div class="popup-title" id="popup-name">Order Coffee</div>
+    <p class="popup-sub">Customize your perfect cup</p>
+    <div class="popup-options">
+      <div class="popup-option selected" onclick="selectSize(this,'Small')">
+        <span class="popup-option-name">Small · 8oz</span>
+        <span class="popup-option-price" id="popup-price-s">$3.50</span>
+      </div>
+      <div class="popup-option" onclick="selectSize(this,'Medium')">
+        <span class="popup-option-name">Medium · 12oz</span>
+        <span class="popup-option-price" id="popup-price-m">$4.50</span>
+      </div>
+      <div class="popup-option" onclick="selectSize(this,'Large')">
+        <span class="popup-option-name">Large · 16oz</span>
+        <span class="popup-option-price" id="popup-price-l">$5.50</span>
+      </div>
+    </div>
+    <button class="popup-add" onclick="confirmOrder()">Add to Order ✓</button>
+    <button class="popup-close" onclick="hideOrderPopup()">Maybe later</button>
+  </div>
+</div>
+
+<!-- THREE.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── LOADER ───────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const loader=document.getElementById('loader');
+    loader.classList.add('hidden');
+    setTimeout(()=>loader.remove(),900);
+  },2200);
+});
+
+// ─── NAV SCROLL ───────────────────────────────────────────────────────────────
+const navbar=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  navbar.classList.toggle('scrolled',window.scrollY>60);
+});
+
+// ─── HAMBURGER ────────────────────────────────────────────────────────────────
+document.getElementById('hamburger').addEventListener('click',()=>{
+  document.getElementById('mobile-menu').classList.add('open');
+});
+document.getElementById('mobile-close').addEventListener('click',closeMobile);
+function closeMobile(){document.getElementById('mobile-menu').classList.remove('open');}
+
+// ─── SCROLL REVEAL ────────────────────────────────────────────────────────────
+const revealEls=document.querySelectorAll('.reveal');
+const revealObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('visible');revealObs.unobserve(e.target);}
+  });
+},{threshold:0.12});
+revealEls.forEach(el=>revealObs.observe(el));
+
+// ─── THEME TOGGLE ─────────────────────────────────────────────────────────────
+const themeBtn=document.getElementById('theme-btn');
+let isDayMode=false;
+themeBtn.addEventListener('click',()=>{
+  isDayMode=!isDayMode;
+  document.body.classList.toggle('day-mode',isDayMode);
+  themeBtn.textContent=isDayMode?'🌙':'☀';
+});
+
+// ─── MUSIC TOGGLE (Web Audio API ambient) ─────────────────────────────────────
+const musicBtn=document.getElementById('music-btn');
+let musicPlaying=false,audioCtx=null,gainNode=null;
+function createAmbientMusic(){
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  gainNode=audioCtx.createGain();
+  gainNode.gain.value=0.06;
+  gainNode.connect(audioCtx.destination);
+  // Brown noise for café ambience
+  const bufferSize=4096;
+  const brownNoise=audioCtx.createScriptProcessor(bufferSize,1,1);
+  let lastOut=0;
+  brownNoise.onaudioprocess=function(e){
+    const out=e.outputBuffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){
+      const white=(Math.random()*2-1);
+      out[i]=(lastOut+(0.02*white))/1.02;
+      lastOut=out[i];
+      out[i]*=3.5;
+    }
+  };
+  brownNoise.connect(gainNode);
+  // Low hum
+  const osc=audioCtx.createOscillator();
+  osc.type='sine';osc.frequency.value=60;
+  const oscGain=audioCtx.createGain();oscGain.gain.value=0.02;
+  osc.connect(oscGain);oscGain.connect(audioCtx.destination);
+  osc.start();
+}
+musicBtn.addEventListener('click',()=>{
+  musicPlaying=!musicPlaying;
+  if(musicPlaying){
+    if(!audioCtx)createAmbientMusic();
+    else gainNode.gain.setTargetAtTime(0.06,audioCtx.currentTime,0.5);
+    musicBtn.textContent='♫';
+    musicBtn.style.color='var(--gold)';
+  } else {
+    if(gainNode)gainNode.gain.setTargetAtTime(0,audioCtx.currentTime,0.5);
+    musicBtn.textContent='♪';
+    musicBtn.style.color='';
+  }
+});
+
+// ─── ORDER POPUP ──────────────────────────────────────────────────────────────
+let currentItem='Coffee',currentBasePrice=3.50;
+function showOrderPopup(name,price){
+  currentItem=name;
+  currentBasePrice=parseFloat(price.replace('$',''));
+  document.getElementById('popup-name').textContent=name;
+  const base=currentBasePrice;
+  document.getElementById('popup-price-s').textContent='$'+base.toFixed(2);
+  document.getElementById('popup-price-m').textContent='$'+(base+1).toFixed(2);
+  document.getElementById('popup-price-l').textContent='$'+(base+2).toFixed(2);
+  document.querySelectorAll('.popup-option').forEach((el,i)=>el.classList.toggle('selected',i===0));
+  document.getElementById('order-popup').classList.add('show');
+}
+function hideOrderPopup(){document.getElementById('order-popup').classList.remove('show');}
+function selectSize(el){
+  document.querySelectorAll('.popup-option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function confirmOrder(){
+  const btn=document.querySelector('.popup-add');
+  btn.textContent='Added! ✓';
+  btn.style.background='#2ecc71';
+  setTimeout(()=>{hideOrderPopup();btn.textContent='Add to Order ✓';btn.style.background='';},1200);
+}
+function handleFormSubmit(btn){
+  btn.textContent='Message Sent! ✓';
+  btn.style.background='linear-gradient(135deg,#2ecc71,#27ae60)';
+  setTimeout(()=>{btn.textContent='Send Message →';btn.style.background='';},3000);
+}
+
+// ─── THREE.JS SCENE ───────────────────────────────────────────────────────────
+const canvas=document.getElementById('hero-canvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x0d0500,0.04);
+
+const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,200);
+camera.position.set(0,2,8);
+camera.lookAt(0,0,0);
+
+// ── Lights ──────────────────────────────────────────────────────────────────
+const ambientLight=new THREE.AmbientLight(0x3d1f00,0.8);
+scene.add(ambientLight);
+const mainLight=new THREE.DirectionalLight(0xd4a843,2.5);
+mainLight.position.set(5,10,5);
+mainLight.castShadow=true;
+mainLight.shadow.mapSize.set(1024,1024);
+mainLight.shadow.camera.far=40;
+scene.add(mainLight);
+const fillLight=new THREE.PointLight(0xff9d4d,1.5,20);
+fillLight.position.set(-4,3,4);
+scene.add(fillLight);
+const rimLight=new THREE.PointLight(0xc8773a,1.2,15);
+rimLight.position.set(0,5,-5);
+scene.add(rimLight);
+const glowLight=new THREE.PointLight(0xd4a843,2,8);
+glowLight.position.set(0,1,0);
+scene.add(glowLight);
+
+// ── Table ───────────────────────────────────────────────────────────────────
+const tableGeo=new THREE.CylinderGeometry(3.5,3.2,0.12,32);
+const tableMat=new THREE.MeshStandardMaterial({color:0x3d1800,roughness:0.4,metalness:0.1});
+const table=new THREE.Mesh(tableGeo,tableMat);
+table.position.y=-1.2;table.receiveShadow=true;
+scene.add(table);
+const legGeo=new THREE.CylinderGeometry(0.08,0.08,1.8,8);
+const legMat=new THREE.MeshStandardMaterial({color:0x2a1000,roughness:0.5,metalness:0.3});
+for(let i=0;i<3;i++){
+  const leg=new THREE.Mesh(legGeo,legMat);
+  const a=(i/3)*Math.PI*2;
+  leg.position.set(Math.cos(a)*2.5,-2.1,Math.sin(a)*2.5);
+  scene.add(leg);
+}
+
+// ── Coffee Cup ──────────────────────────────────────────────────────────────
+const cupGroup=new THREE.Group();
+// Body
+const cupBodyGeo=new THREE.CylinderGeometry(0.45,0.32,0.75,32,1,true);
+const cupMat=new THREE.MeshStandardMaterial({color:0xf5e6cc,roughness:0.3,metalness:0.05,side:THREE.DoubleSide});
+const cupBody=new THREE.Mesh(cupBodyGeo,cupMat);
+cupBody.castShadow=true;cupGroup.add(cupBody);
+// Bottom
+const cupBottomGeo=new THREE.CircleGeometry(0.32,32);
+const cupBottom=new THREE.Mesh(cupBottomGeo,cupMat);
+cupBottom.rotation.x=-Math.PI/2;cupBottom.position.y=-0.375;
+cupGroup.add(cupBottom);
+// Coffee surface
+const coffeeGeo=new THREE.CircleGeometry(0.44,32);
+const coffeeMat=new THREE.MeshStandardMaterial({color:0x2a0d00,roughness:0.2,metalness:0.05});
+const coffeeSurface=new THREE.Mesh(coffeeGeo,coffeeMat);
+coffeeSurface.rotation.x=-Math.PI/2;coffeeSurface.position.y=0.35;
+cupGroup.add(coffeeSurface);
+// Latte art (circle pattern)
+const artGeo=new THREE.TorusGeometry(0.2,0.04,8,24);
+const artMat=new THREE.MeshStandardMaterial({color:0xd4a843,roughness:0.3,metalness:0.1});
+const latteArt=new THREE.Mesh(artGeo,artMat);
+latteArt.rotation.x=-Math.PI/2;latteArt.position.y=0.355;
+cupGroup.add(latteArt);
+const artDotGeo=new THREE.CircleGeometry(0.05,16);
+const artDot=new THREE.Mesh(artDotGeo,artMat);
+artDot.rotation.x=-Math.PI/2;artDot.position.y=0.356;
+cupGroup.add(artDot);
+// Handle
+const handleCurve=new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(0.45,0.1,0),
+  new THREE.Vector3(0.85,0,0),
+  new THREE.Vector3(0.45,-0.2,0)
+);
+const handleGeo=new THREE.TubeGeometry(handleCurve,16,0.04,8,false);
+const handleMesh=new THREE.Mesh(handleGeo,cupMat);
+cupGroup.add(handleMesh);
+// Saucer
+const saucerGeo=new THREE.CylinderGeometry(0.75,0.7,0.06,32);
+const saucerMesh=new THREE.Mesh(saucerGeo,cupMat);
+saucerMesh.position.y=-0.42;saucerMesh.castShadow=true;
+cupGroup.add(saucerMesh);
+// Cup decoration stripe
+const stripeGeo=new THREE.CylinderGeometry(0.451,0.321,0.08,32,1,true);
+const stripeMat=new THREE.MeshStandardMaterial({color:0xd4a843,roughness:0.3,metalness:0.2,side:THREE.DoubleSide});
+const stripe=new THREE.Mesh(stripeGeo,stripeMat);
+stripe.position.y=-0.1;
+cupGroup.add(stripe);
+cupGroup.position.set(0,0.2,0);
+scene.add(cupGroup);
+// Cup interactivity
+cupGroup.userData.clickable=true;
+
+// ── Steam Particles ──────────────────────────────────────────────────────────
+const steamGroup=new THREE.Group();
+const steamGeos=[];const steamMeshes=[];
+for(let i=0;i<18;i++){
+  const sg=new THREE.SphereGeometry(0.04+Math.random()*0.05,6,6);
+  const sm=new THREE.MeshStandardMaterial({
+    color:0xe8d5b0,transparent:true,opacity:0,roughness:1
+  });
+  const particle=new THREE.Mesh(sg,sm);
+  particle.userData={
+    offset:Math.random()*Math.PI*2,
+    speed:0.4+Math.random()*0.6,
+    radius:0.05+Math.random()*0.18,
+    life:Math.random(),
+    y0:0.42
+  };
+  steamGroup.add(particle);
+  steamMeshes.push(particle);
+}
+cupGroup.add(steamGroup);
+
+// ── Coffee Beans ─────────────────────────────────────────────────────────────
+const beanGroup=new THREE.Group();
+const beanMat=new THREE.MeshStandardMaterial({color:0x2a0d00,roughness:0.7,metalness:0.05});
+const beanShinyMat=new THREE.MeshStandardMaterial({color:0x5c2a0e,roughness:0.3,metalness:0.1});
+const beans=[];
+for(let i=0;i<22;i++){
+  const bg=new THREE.Group();
+  // Bean shape using scaled sphere
+  const bGeo=new THREE.SphereGeometry(0.12,8,6);
+  const bMesh=new THREE.Mesh(bGeo,i%3===0?beanShinyMat:beanMat);
+  bMesh.scale.set(1,0.6,0.5);bMesh.castShadow=true;
+  bg.add(bMesh);
+  // Bean crease
+  const crease=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.01,0.01,0.23,6),
+    new THREE.MeshStandardMaterial({color:0x1a0500,roughness:1})
+  );
+  crease.rotation.z=Math.PI/2;
+  bg.add(crease);
+  const radius=1.5+Math.random()*2.5;
+  const angle=Math.random()*Math.PI*2;
+  const height=0.3+Math.random()*2.5;
+  bg.position.set(Math.cos(angle)*radius,height,Math.sin(angle)*radius);
+  bg.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+  bg.userData={
+    angle:angle,radius:radius,
+    yOffset:height,
+    rotSpeed:0.005+Math.random()*0.01,
+    floatSpeed:0.3+Math.random()*0.5,
+    floatOffset:Math.random()*Math.PI*2
+  };
+  beanGroup.add(bg);
+  beans.push(bg);
+}
+scene.add(beanGroup);
+
+// ── Café Sign ────────────────────────────────────────────────────────────────
+const signGroup=new THREE.Group();
+const signBg=new THREE.Mesh(
+  new THREE.BoxGeometry(2.8,0.7,0.08),
+  new THREE.MeshStandardMaterial({color:0x1a0800,roughness:0.6,metalness:0.2})
+);
+signBg.castShadow=true;signGroup.add(signBg);
+const signBorder=new THREE.Mesh(
+  new THREE.BoxGeometry(2.9,0.8,0.04),
+  new THREE.MeshStandardMaterial({color:0xd4a843,roughness:0.3,metalness:0.5,emissive:0xd4a843,emissiveIntensity:0.3})
+);
+signBorder.position.z=-0.02;signGroup.add(signBorder);
+// Sign glow light
+const signLight=new THREE.PointLight(0xff9d4d,1.5,5);
+signLight.position.set(0,0,0.5);signGroup.add(signLight);
+signGroup.position.set(0,3.5,-3);
+scene.add(signGroup);
+
+// ── Floating Particles (aroma) ───────────────────────────────────────────────
+const particleCount=80;
+const particleGeo=new THREE.BufferGeometry();
+const positions=new Float32Array(particleCount*3);
+const particleSpeeds=[];
+for(let i=0;i<particleCount;i++){
+  positions[i*3]=(Math.random()-0.5)*12;
+  positions[i*3+1]=(Math.random()-0.5)*6;
+  positions[i*3+2]=(Math.random()-0.5)*8;
+  particleSpeeds.push({vy:0.002+Math.random()*0.005,vx:(Math.random()-0.5)*0.002});
+}
+particleGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const particleMat=new THREE.PointsMaterial({color:0xd4a843,size:0.04,transparent:true,opacity:0.4,sizeAttenuation:true});
+const particles=new THREE.Points(particleGeo,particleMat);
+scene.add(particles);
+
+// ── Drag/Touch Controls ──────────────────────────────────────────────────────
+let isDragging=false,prevMouse={x:0,y:0};
+let targetRot={x:0,y:0},currentRot={x:0,y:0};
+const sceneGroup=new THREE.Group();
+sceneGroup.add(cupGroup);sceneGroup.add(beanGroup);
+scene.remove(cupGroup);scene.remove(beanGroup);
+scene.add(sceneGroup);
+const raycaster=new THREE.Raycaster();
+const mouse=new THREE.Vector2();
+
+function getEventXY(e){
+  if(e.touches&&e.touches.length>0)return{x:e.touches[0].clientX,y:e.touches[0].clientY};
+  return{x:e.clientX,y:e.clientY};
+}
+canvas.addEventListener('mousedown',e=>{isDragging=true;const p=getEventXY(e);prevMouse=p;});
+canvas.addEventListener('touchstart',e=>{isDragging=true;const p=getEventXY(e);prevMouse=p;},{passive:true});
+window.addEventListener('mouseup',()=>isDragging=false);
+window.addEventListener('touchend',()=>isDragging=false);
+canvas.addEventListener('mousemove',e=>{
+  if(!isDragging)return;
+  const p=getEventXY(e);
+  const dx=(p.x-prevMouse.x)*0.006;
+  const dy=(p.y-prevMouse.y)*0.004;
+  targetRot.y+=dx;
+  targetRot.x=Math.max(-0.5,Math.min(0.5,targetRot.x+dy));
+  prevMouse=p;
+});
+canvas.addEventListener('touchmove',e=>{
+  if(!isDragging)return;
+  const p=getEventXY(e);
+  const dx=(p.x-prevMouse.x)*0.006;
+  const dy=(p.y-prevMouse.y)*0.004;
+  targetRot.y+=dx;
+  targetRot.x=Math.max(-0.5,Math.min(0.5,targetRot.x+dy));
+  prevMouse=p;
+},{passive:true});
+
+// Click cup to order
+canvas.addEventListener('click',e=>{
+  mouse.x=(e.clientX/window.innerWidth)*2-1;
+  mouse.y=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const meshes=[];
+  cupGroup.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  const hits=raycaster.intersectObjects(meshes);
+  if(hits.length>0)showOrderPopup('Signature Brew','$5.50');
+});
+canvas.addEventListener('touchend',e=>{
+  if(e.changedTouches.length>0){
+    const t=e.changedTouches[0];
+    mouse.x=(t.clientX/window.innerWidth)*2-1;
+    mouse.y=-(t.clientY/window.innerHeight)*2+1;
+    raycaster.setFromCamera(mouse,camera);
+    const meshes=[];
+    cupGroup.traverse(o=>{if(o.isMesh)meshes.push(o);});
+    const hits=raycaster.intersectObjects(meshes);
+    if(hits.length>0)showOrderPopup('Signature Brew','$5.50');
+  }
+});
+
+// ── Scroll Camera ────────────────────────────────────────────────────────────
+let scrollY=0;
+window.addEventListener('scroll',()=>{scrollY=window.scrollY;});
+
+// ── Animation Loop ────────────────────────────────────────────────────────────
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  const delta=clock.getDelta()||0.016;
+
+  // Smooth rotation
+  currentRot.x+=(targetRot.x-currentRot.x)*0.08;
+  currentRot.y+=(targetRot.y-currentRot.y)*0.08;
+  sceneGroup.rotation.x=currentRot.x;
+  sceneGroup.rotation.y=currentRot.y+t*0.08;
+
+  // Cup idle rotation
+  cupGroup.rotation.y=t*0.3;
+
+  // Steam
+  steamMeshes.forEach((p,i)=>{
+    const d=p.userData;
+    d.life+=delta*d.speed*0.4;
+    if(d.life>1){d.life=0;p.material.opacity=0;}
+    const phase=d.life;
+    p.position.x=Math.sin(d.offset+t+i)*d.radius*phase;
+    p.position.y=d.y0+phase*0.9;
+    p.position.z=Math.cos(d.offset+t*0.7+i)*d.radius*phase*0.5;
+    p.material.opacity=phase<0.3?phase/0.3*0.5:phase>0.7?(1-phase)/0.3*0.5:0.5;
+    p.scale.setScalar(0.5+phase*1.2);
+  });
+
+  // Floating beans
+  beans.forEach(b=>{
+    const d=b.userData;
+    d.angle+=d.rotSpeed;
+    b.position.x=Math.cos(d.angle)*d.radius;
+    b.position.z=Math.sin(d.angle)*d.radius;
+    b.position.y=d.yOffset+Math.sin(t*d.floatSpeed+d.floatOffset)*0.2;
+    b.rotation.x+=0.008;
+    b.rotation.z+=0.005;
+  });
+
+  // Sign glow flicker
+  const flicker=0.8+Math.sin(t*12)*0.1+Math.sin(t*27)*0.05;
+  signLight.intensity=1.2*flicker;
+  signGroup.rotation.y=Math.sin(t*0.3)*0.06;
+  signGroup.position.y=3.5+Math.sin(t*0.4)*0.05;
+
+  // Particles
+  const pos=particles.geometry.attributes.position.array;
+  for(let i=0;i<particleCount;i++){
+    pos[i*3+1]+=particleSpeeds[i].vy;
+    pos[i*3]+=particleSpeeds[i].vx;
+    if(pos[i*3+1]>4){pos[i*3+1]=-3;pos[i*3]=(Math.random()-0.5)*12;}
+  }
+  particles.geometry.attributes.position.needsUpdate=true;
+  particles.rotation.y=t*0.02;
+
+  // Camera scroll parallax
+  const scrollFactor=scrollY/window.innerHeight;
+  camera.position.y=2-scrollFactor*1.5;
+  camera.position.z=8-scrollFactor*0.5;
+  camera.lookAt(0,0,0);
+
+  // Fill light pulse
+  fillLight.intensity=1.2+Math.sin(t*1.5)*0.3;
+  glowLight.intensity=1.5+Math.sin(t*2)*0.5;
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// ── Resize ───────────────────────────────────────────────────────────────────
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ── Canvas pointer events ─────────────────────────────────────────────────────
+// Sections below hero need pointer events; canvas is pointer-events:none by default
+// Enable canvas interactions only in hero section
+window.addEventListener('scroll',()=>{
+  canvas.style.pointerEvents=window.scrollY<window.innerHeight*0.8?'auto':'none';
+});
+</script>
+</body>
+</html>
